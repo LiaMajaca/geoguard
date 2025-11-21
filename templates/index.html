@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlertSphere - Safety Navigation</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-atom"></i>
+                <span>ALERTSPHERE</span>
+            </div>
+            <nav class="nav">
+                <button class="nav-btn" id="danger-zones-btn">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>Danger Zones</span>
+                </button>
+                <button class="nav-btn" id="safe-zones-btn">
+                    <i class="fas fa-home"></i>
+                    <span>Safe Zones</span>
+                </button>
+                <button class="nav-btn" id="location-btn">
+                    <i class="fas fa-crosshairs"></i>
+                    <span>My Location</span>
+                </button>
+                <button class="nav-btn" id="report-incident-btn">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Report Incident</span>
+                </button>
+                <button class="nav-btn" id="navigate-safe-btn">
+                    <i class="fas fa-route"></i>
+                    <span>Navigate to Safety</span>
+                </button>
+                <button class="nav-btn" id="ai-assistant-btn">
+                    <i class="fas fa-brain"></i>
+                    <span>AI Assistant</span>
+                </button>
+                <button class="nav-btn" id="buddy-system-btn">
+                    <i class="fas fa-users"></i>
+                    <span>Buddy System</span>
+                </button>
+                <button class="nav-btn" id="geofencing-btn">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Geofencing</span>
+                </button>
+                <button class="nav-btn" id="connect-wallet-btn">
+                    <i class="fas fa-wallet"></i>
+                    <span>Connect Wallet</span>
+                </button>
+                <button class="nav-btn" id="evidence-management-btn">
+                    <i class="fas fa-folder-open"></i>
+                    <span>Evidence Management</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="alert" class="alert hidden"></div>
+    
+    <div class="controls">
+        <button id="emergency-btn" class="emergency-btn">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span>EMERGENCY</span>
+        </button>
+    </div>
+
+    <div class="status-panel">
+        <div class="status-item">
+            <i class="fas fa-satellite-dish status-icon online"></i>
+            <span class="status-text">LIVE NETWORK</span>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-crosshairs status-icon"></i>
+            <span class="status-text" id="location-status">SCANNING...</span>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-radar status-icon"></i>
+            <span class="status-text" id="distance-status">ANALYZING...</span>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Incident Report Modal -->
+    <div id="incident-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Report Incident</h2>
+                <button class="modal-close" onclick="closeIncidentModal()">&times;</button>
+            </div>
+            <form id="incident-form">
+                <div class="form-group">
+                    <label>Incident Type:</label>
+                    <select id="incident-type" required>
+                        <option value="">Select type...</option>
+                        <option value="theft">Theft/Robbery</option>
+                        <option value="assault">Assault</option>
+                        <option value="vandalism">Vandalism</option>
+                        <option value="suspicious">Suspicious Activity</option>
+                        <option value="accident">Accident</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description:</label>
+                    <textarea id="incident-description" placeholder="Describe what happened..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Severity:</label>
+                    <select id="incident-severity" required>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Photo Evidence:</label>
+                    <input type="file" id="incident-photo" accept="image/*" capture="environment">
+                    <button type="button" id="take-photo-btn">📷 Take Photo</button>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="incident-anonymous"> Report anonymously
+                    </label>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="closeIncidentModal()">Cancel</button>
+                    <button type="submit">Submit Report</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Assistant Modal -->
+    <div id="ai-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🤖 AI Safety Assistant</h2>
+                <button class="modal-close" onclick="closeAIModal()">&times;</button>
+            </div>
+            <div id="ai-content">
+                <div class="ai-section">
+                    <h3>📊 Current Risk Assessment</h3>
+                    <div id="risk-display">Analyzing...</div>
+                </div>
+                <div class="ai-section">
+                    <h3>🧠 AI Insights</h3>
+                    <div id="ai-insights">Loading predictions...</div>
+                </div>
+                <div class="ai-section">
+                    <h3>💡 Smart Recommendations</h3>
+                    <div id="ai-recommendations">Generating suggestions...</div>
+                </div>
+                <div class="ai-section">
+                    <h3>🎯 Behavior Analysis</h3>
+                    <div id="behavior-analysis">Learning your patterns...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buddy System Modal -->
+    <div id="buddy-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>👥 Buddy System</h2>
+                <button class="modal-close" onclick="closeBuddyModal()">&times;</button>
+            </div>
+            <div class="buddy-tabs">
+                <button class="tab-btn active" onclick="showBuddyTab('share')">Share Location</button>
+                <button class="tab-btn" onclick="showBuddyTab('track')">Track Buddies</button>
+            </div>
+            <div id="buddy-share" class="tab-content">
+                <div class="form-group">
+                    <label>Share your location with:</label>
+                    <input type="text" id="buddy-contact" placeholder="Enter phone number or email">
+                    <button onclick="shareLiveLocation()">📍 Share Live Location</button>
+                </div>
+                <div id="active-shares">No active location shares</div>
+            </div>
+            <div id="buddy-track" class="tab-content hidden">
+                <div id="buddy-list">No buddies tracking you</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Safe Route Modal -->
+    <div id="route-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🛣️ Safe Route Planning</h2>
+                <button class="modal-close" onclick="closeRouteModal()">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Destination:</label>
+                <input type="text" id="route-destination" placeholder="Enter destination address">
+                <button onclick="searchDestination()">🔍 Search</button>
+            </div>
+            <div class="route-options">
+                <label><input type="checkbox" id="avoid-danger" checked> Avoid danger zones</label>
+                <label><input type="checkbox" id="prefer-lit" checked> Prefer well-lit streets</label>
+                <label><input type="checkbox" id="avoid-isolated"> Avoid isolated areas</label>
+            </div>
+            <div class="form-actions">
+                <button onclick="calculateSafeRoute()">🧭 Calculate Safe Route</button>
+            </div>
+            <div id="route-results"></div>
+        </div>
+    </div>
+
+    <!-- Geofencing Modal -->
+    <div id="geofencing-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🛡️ Geofencing</h2>
+                <button class="modal-close" onclick="closeGeofencingModal()">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Create Safe Zone:</label>
+                <input type="text" id="geofence-name" placeholder="Zone name (e.g., Home, Work)">
+                <input type="number" id="geofence-radius" placeholder="Radius in meters" value="500">
+                <button onclick="createGeofence()">🛡️ Create Safe Zone</button>
+            </div>
+            <div class="form-group">
+                <h3>Active Geofences:</h3>
+                <div id="geofence-list">Click on map to set geofence location</div>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="geofence-notifications" checked> Enable geofence notifications
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Wallet Connect Modal -->
+    <div id="wallet-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🦊 Connect Wallet</h2>
+                <button class="modal-close" onclick="closeWalletModal()">&times;</button>
+            </div>
+            <div id="wallet-status">
+                <p>No wallet connected.</p>
+                <button id="connect-metamask-btn" class="btn-primary">Connect MetaMask</button>
+            </div>
+            <div id="wallet-info" class="hidden">
+                <p>Connected Account: <span id="account-address"></span></p>
+                <p>Network ID: <span id="network-id"></span></p>
+                <button id="disconnect-metamask-btn" class="btn-secondary">Disconnect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evidence Management Modal -->
+    <div id="evidence-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🗃️ Evidence Management</h2>
+                <button class="modal-close" onclick="closeEvidenceModal()">&times;</button>
+            </div>
+            <div id="evidence-upload-section">
+                <h3>Upload New Evidence</h3>
+                <input type="file" id="evidence-file-input" accept="image/*,video/*,audio/*" multiple>
+                <button id="upload-evidence-btn" class="btn-primary">Upload to IPFS</button>
+            </div>
+            <div id="evidence-list-section">
+                <h3>Your Uploaded Evidence</h3>
+                <div id="uploaded-evidence-gallery">
+                    <p>No evidence uploaded yet.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script src="{{ url_for('static', filename='buddy.js') }}"></script>
+</body>
+</html>
